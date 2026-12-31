@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Visor de Instagram</title>
+<!-- Se abre con doble clic. Para publicarlo como página, reels.png y feed.png van a su lado y se quita «../plantilla/». -->
+<meta name="claude:search" content="Visor de vídeos verticales dentro de Instagram. Se elige un vídeo de la lista, o uno del móvil o del ordenador, y se ve en la pantalla de un iPhone con la interfaz de Reels o del feed encima, a su medida real, para comprobar qué texto se tapa o se corta. Página oscura con un móvil grande, reproductor con sonido y un cambio entre Reels, Feed y Solo el vídeo. Zona segura, safe zone, preview, simulador de Reels.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root,:root[data-theme]{color-scheme:dark;--fondo:#17191d;--panel:#202329;--alto:#2c3038;--tinta:#f4f5f7;--suave:#a9afba;--azul:#0a8ff0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;overflow:hidden;display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr)}
+button,input,label{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+#panel{background:var(--panel);display:flex;flex-direction:column;height:100%;overflow:hidden}
+#panel header{padding:20px 20px 14px}
+h1{font-size:24px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
+#lista{flex:1;overflow-y:auto;padding:0 12px 12px;overscroll-behavior:contain}
+h2{font-size:14px;font-weight:600;color:var(--suave);margin:16px 8px 6px}
+.v{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;text-align:left}
+.v span{flex:1}.v small{color:var(--suave);font-size:13px;font-variant-numeric:tabular-nums}
+.v:hover{background:var(--alto)}.v[aria-current=true]{background:var(--azul);color:#fff}.v[aria-current=true] small{color:#fff}
+#mio{margin:0 12px 14px;min-height:48px;display:grid;place-items:center;border-radius:12px;background:var(--alto);font-weight:600;cursor:pointer;text-align:center;padding:8px 12px}
+#mio input{position:absolute;opacity:0;width:1px;height:1px}
+#mio:focus-within{outline:3px solid var(--azul);outline-offset:2px}
+main{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%;justify-items:center;padding:14px 14px 0;gap:10px}
+#hueco{width:100%;height:100%;container-type:size;display:grid;place-items:center}
+#movil{position:relative;container-type:size;width:min(100cqw,100cqh*1206/2622);aspect-ratio:1206/2622;background:#000;border-radius:min(9cqw,15cqh*.46);overflow:hidden;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 2px #3c414b}
+#movil>*,#marco video{position:absolute}
+#marco{overflow:hidden;background:#000;left:0;width:100%}
+video{display:block;object-fit:contain;background:#000;max-width:none}
+.reels #marco{top:0;height:calc(100cqw*2373/1206)}
+.reels video{left:calc(100cqw*-64.28/1206);top:0;width:calc(100cqw*1334.8/1206);height:calc(100cqw*2373/1206)}
+.feed #marco{top:calc(100cqw*417/1206);height:calc(100cqw*1893/1206)}
+.feed video{left:0;top:calc(100cqw*-125.47/1206);width:100cqw;height:calc(100cqw*2144/1206)}
+.solo #marco{top:calc(100cqw*239/1206);height:calc(100cqw*2144/1206)}
+.solo video{left:0;top:0;width:100cqw;height:calc(100cqw*2144/1206)}
+#reflejo{left:0;top:calc(100cqw*2200/1206);width:100%;height:calc(100cqw*422/1206);-webkit-mask-image:linear-gradient(transparent 7%,#000 34%);mask-image:linear-gradient(transparent 7%,#000 34%)}
+.capa{inset:0;width:100%;height:100%;pointer-events:none;display:none}
+.reels .capa.r,.feed .capa.f{display:block}
+.feed #reflejo,.solo #reflejo,.solo #avance,.feed #avance,.solo #isla{display:none}
+#isla{left:50%;translate:-50%;top:calc(100cqw*42/1206);width:calc(100cqw*376/1206);height:calc(100cqw*111/1206);border-radius:99px;background:#000;pointer-events:none}
+#avance{left:calc(100cqw*48/1206);top:calc(100cqw*2325/1206);height:calc(100cqw*6/1206);width:calc(100cqw*1110/1206);pointer-events:none;border-radius:9px;overflow:hidden}
+#avance i{display:block;height:100%;width:100%;background:#fff;transform-origin:0 0;transform:scaleX(0)}
+#toque{inset:0;width:100%;height:100%;display:grid;place-items:center}
+#toque svg{width:22cqw;fill:#fff;filter:drop-shadow(0 2px 12px #0009);transition:opacity .15s}
+.andando #toque svg{opacity:0}
+#aviso{left:8%;right:8%;top:44%;text-align:center;background:#000c;padding:12px;border-radius:12px;font-size:15px;pointer-events:none}
+#aviso[hidden]{display:none}
+#mandos{width:100%;max-width:560px;padding-bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+#modos{grid-column:1/-1;display:flex;background:var(--alto);border-radius:12px;padding:3px}
+#modos button{flex:1;min-height:42px;border-radius:9px;font-weight:600;font-size:15px;color:var(--suave)}
+#modos button[aria-pressed=true]{background:var(--tinta);color:#16181c}
+#abre,#sonido{min-width:max-content;white-space:nowrap;min-height:44px;padding:0 14px;border-radius:12px;background:var(--alto);font-weight:600;font-size:15px}
+#abre{display:none}
+#barra{width:100%;height:44px;accent-color:var(--tinta);margin:0;cursor:pointer}
+time{font-size:14px;color:var(--suave);font-variant-numeric:tabular-nums;white-space:nowrap}
+#cierra{display:none}
+@media(max-width:659px){
+ body{grid-template-columns:minmax(0,1fr)}
+ main{padding:6px 10px 0;gap:6px}
+ #abre{display:block}
+ #mandos{grid-template-columns:auto minmax(0,1fr) auto;gap:0 8px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ #modos{grid-column:2;grid-row:1}#abre{grid-column:1;grid-row:1}#sonido{grid-column:3;grid-row:1}
+ #modos button{font-size:14px;min-height:38px;padding:0 2px}#abre,#sonido{padding:0 10px;font-size:14px}
+ #barra{grid-column:1/3;height:34px}#hora{text-align:right}
+ #panel{position:fixed;inset:auto 0 0;height:min(82%,640px);z-index:5;border-radius:18px 18px 0 0;translate:0 105%;visibility:hidden;transition:translate .22s,visibility .22s;box-shadow:0 -8px 40px #000a}
+ #panel.abierto{translate:0;visibility:visible}
+ #panel header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px 6px}
+ #cierra{display:block;min-height:44px;padding:0 4px;color:var(--suave);font-weight:600}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<aside id="panel" aria-label="Vídeos">
+ <header><h1>Visor de Instagram</h1><button id="cierra">Cerrar</button></header>
+ <nav id="lista"></nav>
+ <label id="mio">Abrir otro vídeo<input type="file" id="archivo" accept="video/*"></label>
+</aside>
+<main>
+ <div id="hueco"><div id="movil" class="reels">
+  <div id="marco"><video id="video" playsinline webkit-playsinline preload="auto"></video></div>
+  <canvas id="reflejo" width="96" height="34"></canvas>
+  <div id="avance"><i></i></div>
+  <img class="capa r" src="../plantilla/reels.png" alt="Interfaz de Reels"><img class="capa f" src="../plantilla/feed.png" alt="Interfaz del feed">
+  <div id="isla"></div>
+  <button id="toque" aria-label="Reproducir o parar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8c0 .8.9 1.3 1.6.8l11-7.4a1 1 0 0 0 0-1.6l-11-7.4c-.7-.5-1.6 0-1.6.8z"/></svg></button>
+  <div id="aviso" role="status" hidden></div>
+ </div></div>
+ <div id="mandos">
+  <div id="modos" role="group" aria-label="Cómo se ve"><button data-m="reels">Reels</button><button data-m="feed">Feed</button><button data-m="solo" aria-label="Solo el vídeo">Sin nada</button></div>
+  <button id="abre">Vídeos</button>
+  <button id="sonido">Silenciar</button>
+  <input type="range" id="barra" min="0" max="1000" value="0" step="1" aria-label="Momento del vídeo">
+  <time id="hora">0:00</time>
+ </div>
+</main>
+<script>
+{
+const $ = i => document.getElementById(i), v = $('video'), movil = $('movil'), lienzo = $('reflejo'), c = lienzo.getContext('2d');
+const chico = document.createElement('canvas'); chico.width = 24; chico.height = 9; const d = chico.getContext('2d');
+const medio = document.createElement('canvas'); medio.width = 192; medio.height = 70; const e2 = medio.getContext('2d'), cuarto = document.createElement('canvas'); cuarto.width = 48; cuarto.height = 18; const e3 = cuarto.getContext('2d');
+const guarda = (k, x) => { try { localStorage.setItem(k, x) } catch {} }, lee = k => { try { return localStorage.getItem(k) } catch { return null } };
+let videos = [], actual = null, blob = null, turno = 0, arrastra = false;
+
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const aviso = t => { $('aviso').hidden = !t; $('aviso').textContent = t || '' };
+
+function modo(m) {
+  movil.className = m + (v.paused ? '' : ' andando');
+  document.querySelectorAll('#modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  guarda('modo', m); pinta(true);
+}
+// Bajo el vídeo, Reels sigue con él mismo en espejo y borroso.
+function reflejo() {
+  const w = v.videoWidth, h = v.videoHeight; if (!w || !movil.classList.contains('reels')) return;
+  const x = w * 52 / 1080, an = w * 976 / 1080, fila = q => h * q / 1920;
+  e2.setTransform(1, 0, 0, 1, 0, 0); e2.drawImage(v, x, fila(1780), an, fila(140), 0, 0, 192, 29);
+  e2.setTransform(1, 0, 0, -1, 0, 70); e2.drawImage(v, x, fila(1799), an, fila(121), 0, 0, 192, 41.5);
+  // Se achica a mitades (así cada punto promedia a sus vecinos) y se vuelve a agrandar: el borroso, sin filtros que atasquen el móvil.
+  let w1 = 192, h1 = 70;
+  e2.setTransform(1, 0, 0, 1, 0, 0); while (w1 > 48) { e2.drawImage(medio, 0, 0, w1, h1, 0, 0, w1 / 2, h1 / 2); w1 /= 2; h1 /= 2 }
+  e3.drawImage(medio, 0, 0, w1, h1, 0, 0, 48, 18); d.drawImage(cuarto, 0, 0, 24, 9);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(chico, 0, 0, 96, 34);
+}
+function pinta(una) {
+  const D = v.duration || 0, p = D ? v.currentTime / D : 0;
+  $('avance').firstElementChild.style.transform = `scaleX(${p})`;
+  if (!arrastra) $('barra').value = p * 1000;
+  $('hora').textContent = D ? `${mmss(v.currentTime)} / ${mmss(D)}` : '0:00';
+  reflejo(); if (una !== true && !v.paused) requestAnimationFrame(pinta);
+}
+async function toca() { try { if (v.paused) await v.play(); else v.pause() } catch { aviso('Toca el vídeo para verlo') } }
+
+// Primero directo; si el navegador no puede así, se baja entero contando lo que lleva.
+async function pon(src, q) {
+  const mio = ++turno; aviso('Cargando'); if (blob) { URL.revokeObjectURL(blob); blob = null }
+  const listo = () => new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 9000) });
+  try { const p = listo(); v.src = src; v.load(); await p }
+  catch {
+    if (mio !== turno) return; if (q.propio) return aviso('Este vídeo no se puede abrir aquí. Prueba con un MP4');
+    try {
+      const r = await fetch(src); if (!r.ok) throw 0; const l = r.body.getReader(), t = []; let n = 0;
+      for (;;) { const { done, value } = await l.read(); if (done) break; t.push(value); n += value.length; if (mio !== turno) return l.cancel(); aviso(`Bajando ${(n / 1e6).toFixed(0)} MB${q.mb ? ' de ' + q.mb : ''}`) }
+      blob = URL.createObjectURL(new Blob(t, { type: 'video/mp4' })); const p = listo(); v.src = blob; v.load(); await p;
+    } catch { if (mio === turno) aviso('No se ha podido cargar. Vuelve a tocar el vídeo en la lista'); return }
+  }
+  if (mio !== turno) return; aviso(''); pinta(true);
+}
+function elige(q, anda) {
+  actual = q; document.querySelectorAll('.v').forEach(b => b.setAttribute('aria-current', b.dataset.f === q.archivo));
+  $('panel').classList.remove('abierto'); if (q.archivo) guarda('video', q.archivo);
+  const p = pon(q.url || 'videos/' + q.archivo, q); if (anda) { v.play().catch(() => {}); p.then(() => v.paused && v.play().catch(() => {})) }
+}
+function lista() {
+  const L = $('lista'); L.textContent = ''; let g = null;
+  for (const q of videos) {
+    if (q.idea !== g) { g = q.idea; const h = document.createElement('h2'); h.textContent = g; L.append(h) }
+    const b = document.createElement('button'), s = document.createElement('span'), m = document.createElement('small');
+    b.className = 'v'; b.dataset.f = q.archivo; s.textContent = q.nombre; m.textContent = q.nota || ''; b.append(s, m); b.onclick = () => elige(q, true); L.append(b);
+  }
+}
+function propio(f) {
+  if (!f || !/^video\//.test(f.type || 'video/')) return; const u = URL.createObjectURL(f);
+  elige({ url: u, propio: true }, true);
+}
+v.loop = true;
+v.addEventListener('play', () => { movil.classList.add('andando'); requestAnimationFrame(pinta) });
+v.addEventListener('pause', () => { movil.classList.remove('andando'); pinta(true) });
+v.addEventListener('seeked', () => pinta(true));
+$('toque').onclick = toca;
+$('sonido').onclick = () => { v.muted = !v.muted; $('sonido').textContent = v.muted ? 'Con sonido' : 'Silenciar' };
+$('barra').addEventListener('input', e => { arrastra = true; if (v.duration) v.currentTime = e.target.value / 1000 * v.duration });
+$('barra').addEventListener('change', () => { arrastra = false });
+$('archivo').onchange = e => { propio(e.target.files[0]); e.target.value = '' };
+$('abre').onclick = () => $('panel').classList.add('abierto'); $('cierra').onclick = () => $('panel').classList.remove('abierto');
+document.querySelector('main').addEventListener('pointerdown', e => { if (e.target.id !== 'abre') $('panel').classList.remove('abierto') });
+document.querySelectorAll('#modos button').forEach(b => b.onclick = () => modo(b.dataset.m));
+addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); propio(e.dataTransfer.files[0]) });
+addEventListener('keydown', e => {
+  if (e.target.matches('input[type=range]') || e.metaKey || e.ctrlKey) return;
+  const paso = { ArrowLeft: -1, ArrowRight: 1, ',': -1 / 30, '.': 1 / 30 }[e.key];
+  if (paso) { e.preventDefault(); v.currentTime = Math.max(0, Math.min(v.duration || 0, v.currentTime + paso)) }
+  else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); toca() } else if (e.key === 'Escape') $('panel').classList.remove('abierto');
+});
+modo(['reels', 'feed', 'solo'].includes(lee('modo')) ? lee('modo') : 'reels');
+fetch('videos.json').then(r => r.json()).then(j => { videos = j; lista(); const q = videos.find(q => q.archivo === lee('video')) || videos[0]; if (q && !actual) elige(q, false) })
+  .catch(() => aviso('Abre un vídeo con «Abrir otro vídeo»'));
+}
+</script>
+</body>
+</html>
